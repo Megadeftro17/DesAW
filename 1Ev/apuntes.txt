@@ -51,7 +51,7 @@ DirectoryIndex indice.html
                 AuthType Basic
                 AuthName "Escriba su usuario y password"
                 AuthUserFile /etc/apache2/seguridad/.usuarios
-                Required valid-user
+                Require valid-user
 </Directory>
 
 - Para comprobar con curl => curl --user tere: http://www.departamentos.com/indice.html
@@ -78,10 +78,8 @@ Para acceder a puertos (Puente)
 con hosts si pongo la ip de la máquina puede acceder a la máquina
 ==> Para que acceda solamente una IP es Require ip [ip]
 -----------------------------------------------------------------------------------------------------------------------------
-.htacces está en /etc/apache2/apache2.com
 - Para mostrar el error que yo quiera en vez de virtualHost en un directorio (error/error404.html)
 -- AllowOverride All -- => Permite todas las directivas que quieras
-
 
 ==============================================================================================================================
 REDIRECCIONAR EL ERROR Y PAGINAS EN .HTACCESS
@@ -196,3 +194,35 @@ sudo apache2ctl configtest
 
 # Comprobar qué certificado (CN) está sirviendo cada dominio por HTTPS:
 echo | openssl s_client -servername www.empresa.com -connect www.empresa.com:443 2>/dev/null | openssl x509 -noout -subject
+
+=============================================================================================================================
+					BLOQUEO Y CONTROL DE ACCESO POR IP (Apache 2.4)
+=============================================================================================================================
+# Se pone dentro de <Directory /var/www/html/carpeta> en el VirtualHost o dentro de .htaccess
+
+# 1. PERMITIR SOLO UNA IP (o varias separadas por espacio, o una red)
+# OJO: No poner "Require all granted" junto a esto, o entrará todo el mundo
+Require ip 192.168.1.50
+# Ejemplo varias IPs o subred:
+# Require ip 192.168.1.50 127.0.0.1
+# Require ip 192.168.1.0/24
+
+# 2. BLOQUEAR UNA IP CONCRETA Y PERMITIR AL RESTO
+# "Require not" SIEMPRE debe ir dentro de <RequireAll> acompañado de "Require all granted"
+<RequireAll>
+	Require all granted
+	Require not ip 192.168.1.50
+</RequireAll>
+
+# 3. COMBINAR IP + USUARIO/GRUPO (típico de examen)
+# Caso A: Obligatorio cumplir AMBAS cosas (IP autorizada Y usuario del grupo) -> <RequireAll>
+<RequireAll>
+	Require ip 192.168.1.50
+	Require group marketing
+</RequireAll>
+
+# Caso B: Vale cumplir CUALQUIERA de las dos (entras sin clave desde esa IP, o con clave desde fuera) -> <RequireAny>
+<RequireAny>
+	Require ip 192.168.1.50
+	Require group marketing
+</RequireAny>
