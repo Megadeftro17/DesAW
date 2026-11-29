@@ -135,3 +135,64 @@ drwxr-xr-x 4 root root     4096 oct  6 08:34 ..
 
 CAMBIAR GRUPO --> chgrp ssl-cert sapache.key 
 CAMBIAR PERMISOS --> chmod 640 sapache.key 
+
+
+=============================================================================================================================
+					LOGS PERSONALIZADOS (en miConf.conf o arriba del VirtualHost)
+=============================================================================================================================
+Variables principales para LogFormat:
+  %h  -> IP del cliente
+  %t  -> Fecha y hora
+  %m  -> Método HTTP (GET, POST...)
+  %U  -> URL solicitada
+  %>s -> Código de respuesta (200, 301, 401, 403, 404...)
+  %u  -> Usuario autenticado (.htpasswd)
+
+Ejemplo en /etc/apache2/conf-available/miConf.conf:
+  LogFormat "%m %U %>s %h %t" personal
+
+Uso dentro de <VirtualHost>:
+  ErrorLog ${APACHE_LOG_DIR}/empresa-error.log
+  CustomLog ${APACHE_LOG_DIR}/empresa-access.log personal
+
+=============================================================================================================================
+					ERRORES PERSONALIZADOS GLOBALES (miConf.conf)
+=============================================================================================================================
+# Funciona en todos los VirtualHosts aunque tengan distinto DocumentRoot:
+Alias /errores /var/www/html/errores
+<Directory /var/www/html/errores>
+	Require all granted
+</Directory>
+
+ErrorDocument 404 /errores/error404.html
+ErrorDocument 403 /errores/error403.html
+
+=============================================================================================================================
+					ARCHIVO .HTACCESS (dentro de /var/www/html/carpeta/.htaccess)
+=============================================================================================================================
+# Recordar poner AllowOverride All dentro de <Directory> en el VirtualHost
+AuthType Basic
+AuthName "Escriba su usuario y password"
+AuthUserFile /etc/apache2/seguridad/.usuarios
+AuthGroupFile /etc/apache2/seguridad/.grupos
+Require group marketing
+
+=============================================================================================================================
+					REDIRECCIÓN HTTP (80) A HTTPS (443) + OTROS PUERTOS
+=============================================================================================================================
+<VirtualHost *:80>
+	ServerName www.empresa.com
+	ServerAlias empresa.com
+	Redirect permanent / "https://www.empresa.com/"
+</VirtualHost>
+
+# Si piden un puerto distinto al 80 o 443 (ej. 8080):
+# 1. Añadir "Listen 8080" en /etc/apache2/ports.conf
+# 2. Usar <VirtualHost *:8080> en el fichero .conf
+# 3. Aplicar cambios de puertos o SSL con: sudo systemctl restart apache2
+
+# Comprobar sintaxis antes de reiniciar:
+sudo apache2ctl configtest
+
+# Comprobar qué certificado (CN) está sirviendo cada dominio por HTTPS:
+echo | openssl s_client -servername www.empresa.com -connect www.empresa.com:443 2>/dev/null | openssl x509 -noout -subject
