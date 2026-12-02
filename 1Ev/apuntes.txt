@@ -106,7 +106,7 @@ HACER QUE FUNCIONE EN UNO DETERMINADO
 --> (curl -k https://....) muestra la página sin el error de la key
 --> (wget -qO- --no-check-certificate https://...) muestra página también
 ___________________________________________________________________________________________________________________________________
-sudo openssl req -x509 -nodes -days 1460 -newkey rsa:2048 -keyout sapache.key -out sapache.crt
+sudo openssl req -x509 -nodes -days 1460 -newkey rsa:2048 -keyout /etc/ssl/private/j2.key -out /etc/ssl/private/j2.crt
 
 alumno@alumno-VirtualBox:/etc/ssl$ sudo su
 root@alumno-VirtualBox:/etc/ssl# cd private
